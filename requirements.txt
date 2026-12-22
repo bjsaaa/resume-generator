@@ -1,3 +1,4 @@
 flask>=2.0
 reportlab>=3.6
 pillow>=9.0
+gunicorn
