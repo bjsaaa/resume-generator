@@ -34,9 +34,9 @@ resume_web/
 ├── .gitignore
 └── templates/
     └── index.html          # 前端表单、模板切换与实时预览页面
+```
 ## 快速使用教程
 
-### 
 
 在项目目录打开终端，执行：
 
