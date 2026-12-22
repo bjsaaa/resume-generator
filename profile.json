@@ -1,0 +1,82 @@
+{
+  "basic": {
+    "name": "张三",
+    "title": "后端开发工程师",
+    "phone": "138-0000-0000",
+    "email": "zhangsan@example.com",
+    "location": "上海",
+    "github": "github.com/zhangsan",
+    "summary": "3 年 Python 后端开发经验，熟悉 Django / FastAPI，有高并发系统设计经验。"
+  },
+  "skills": [
+    {"name": "Python",     "category": "后端"},
+    {"name": "Django",     "category": "后端"},
+    {"name": "FastAPI",    "category": "后端"},
+    {"name": "Celery",     "category": "后端"},
+    {"name": "Go",         "category": "后端"},
+    {"name": "MySQL",      "category": "数据库"},
+    {"name": "Redis",      "category": "数据库"},
+    {"name": "PostgreSQL", "category": "数据库"},
+    {"name": "Docker",     "category": "工程化"},
+    {"name": "Git",        "category": "工程化"},
+    {"name": "Linux",      "category": "工程化"},
+    {"name": "CI/CD",      "category": "工程化"}
+  ],
+  "experiences": [
+    {
+      "company": "某某科技有限公司",
+      "role": "高级后端工程师",
+      "period": "2021.06 - 至今",
+      "location": "上海",
+      "highlights": [
+        "主导订单系统重构，接口 P99 延迟从 800ms 降至 120ms",
+        "设计并落地 Redis 缓存方案，数据库 QPS 下降 60%",
+        "带领 3 人小组完成 CI/CD 流程改造，发布效率提升 50%"
+      ]
+    },
+    {
+      "company": "某某网络科技",
+      "role": "Python 开发工程师",
+      "period": "2019.07 - 2021.05",
+      "location": "杭州",
+      "highlights": [
+        "参与推荐系统后端开发，负责数据采集与清洗模块",
+        "编写单元测试，测试覆盖率从 30% 提升至 75%"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "分布式任务调度平台",
+      "role": "核心开发",
+      "period": "2022.03 - 2022.12",
+      "tech": ["Python", "Celery", "Redis", "MySQL"],
+      "highlights": [
+        "设计任务分片与失败重试机制，支持 10 万级任务/天",
+        "实现可视化监控面板，任务异常发现时间从小时级降到分钟级"
+      ]
+    },
+    {
+      "name": "开源博客系统",
+      "role": "作者",
+      "period": "2020.01 - 至今",
+      "tech": ["Django", "PostgreSQL", "Docker"],
+      "highlights": [
+        "GitHub 获 800+ Star，被多个团队用于内部文档站"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "某某大学",
+      "degree": "计算机科学与技术 本科",
+      "period": "2015.09 - 2019.06",
+      "location": "北京",
+      "highlights": ["GPA 3.7/4.0，获校级一等奖学金两次"]
+    }
+  ],
+  "other": [
+    "英语 CET-6，可流畅阅读英文技术文档",
+    "有开源贡献经验，习惯写技术博客"
+  ]
+}

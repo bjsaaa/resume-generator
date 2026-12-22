@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能简历生成器</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif;
+         background: #f0f2f5; margin: 0; padding: 16px; color: #333; }
+  h1 { color: #1F4E79; text-align: center; margin: 0 0 4px; font-size: 22px; }
+  .subtitle { text-align: center; color: #666; margin-bottom: 16px; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+            max-width: 1600px; margin: 0 auto; align-items: start; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 8px; padding: 16px;
+          margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: #1F4E79;
+             border-left: 4px solid #1F4E79; padding-left: 8px; }
+  label { display: block; font-size: 12px; color: #555; margin: 8px 0 4px; }
+  input[type="text"], textarea { width: 100%; padding: 8px 10px;
+          border: 1px solid #d9d9d9; border-radius: 6px; font-size: 13px;
+          font-family: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .item-card { border: 1px dashed #cfd8e3; border-radius: 6px;
+               padding: 10px 12px; margin-bottom: 10px; background: #fafcff; }
+  .item-head { display: flex; justify-content: space-between; align-items: center;
+               font-size: 12px; color: #1F4E79; font-weight: bold; margin-bottom: 4px; }
+  .btn-del { background: #fff0f0; color: #d32f2f; border: 1px solid #f3c2c2;
+             border-radius: 4px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+  .btn-add { background: #eef5fc; color: #1F4E79; border: 1px solid #b9d3ea;
+             border-radius: 6px; padding: 6px 12px; font-size: 13px;
+             cursor: pointer; margin-top: 4px; }
+  .btn-primary { background: #1F4E79; color: #fff; border: none; padding: 12px 20px;
+                 font-size: 15px; border-radius: 6px; cursor: pointer; }
+  .btn-primary:hover { background: #163a5c; }
+  .btn-secondary { background: #fff; color: #1F4E79; border: 1px solid #1F4E79;
+                   padding: 10px 16px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .keyword { background: #e8f0f8; color: #1F4E79; padding: 2px 8px;
+             border-radius: 12px; font-size: 12px; }
+  .preview-pane { position: sticky; top: 12px; }
+  #pdfFrame { width: 100%; height: 78vh; border: 1px solid #ddd;
+              border-radius: 6px; background: #fff; }
+  .status { font-size: 13px; margin-top: 8px; color: #555; min-height: 20px; }
+  .error { color: #d32f2f; }
+  .ok { color: #2e7d32; }
+  .photo-row { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+  .photo-box { width: 92px; height: 122px; border: 1px dashed #c5d3e2;
+               border-radius: 6px; background: #fafcff; display: flex;
+               align-items: center; justify-content: center; overflow: hidden;
+               color: #9bb1c7; font-size: 12px; flex-shrink: 0; }
+  .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .template-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .tpl-item { border: 1px solid #d9e2ec; border-radius: 6px; padding: 8px 10px;
+              cursor: pointer; background: #fafcff; transition: all .15s; }
+  .tpl-item:hover { border-color: #1F4E79; }
+  .tpl-item.active { border-color: #1F4E79; background: #eef5fc;
+                     box-shadow: 0 0 0 2px rgba(31,78,121,0.12); }
+  .tpl-name { font-size: 13px; font-weight: bold; color: #1F4E79; }
+  .tpl-desc { font-size: 11.5px; color: #666; margin-top: 2px; }
+  .switch-row { display: flex; gap: 18px; margin-top: 8px; align-items: center; }
+  .switch-row label { display: flex; align-items: center; gap: 5px;
+                      margin: 0; font-size: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>🎯 智能简历生成器</h1>
+<p class="subtitle">粘贴 JD → 填写资料与照片 → 切换模板实时预览 → 满意后下载 PDF</p>
+
+<div class="layout">
+  <!-- 左侧：输入区 -->
+  <div>
+    <div class="card">
+      <h2>1. 粘贴招聘要求（JD）</h2>
+      <textarea id="jd" placeholder="粘贴职位描述，自动提取技能关键词并调整简历排序/高亮"></textarea>
+      <div id="keywords" class="keywords"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. 基本信息与照片</h2>
+      <div class="photo-row">
+        <div class="photo-box" id="photoBox">暂无照片</div>
+        <div style="flex:1;">
+          <label>上传个人照片（可选，PNG/JPG）</label>
+          <input type="file" id="photoFile" accept="image/*">
+          <div style="margin-top:8px;">
+            <button type="button" class="btn-del" id="clearPhotoBtn" style="display:none;" onclick="clearPhoto()">移除照片</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:10px;">
+        <div><label>姓名 *</label><input type="text" id="b_name"></div>
+        <div><label>求职意向 / 标题</label><input type="text" id="b_title"></div>
+        <div><label>电话</label><input type="text" id="b_phone"></div>
+        <div><label>邮箱</label><input type="text" id="b_email"></div>
+        <div>
+          <label>地址 / 城市（选填）</label>
+          <input type="text" id="b_location" placeholder="留空则不显示，例如：上海">
+        </div>
+        <div>
+          <label>GitHub（选填）</label>
+          <input type="text" id="b_github" placeholder="留空则不显示，例如：github.com/xxx">
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <label>
+          <input type="checkbox" id="show_location" checked> 简历中显示地址
+        </label>
+        <label>
+          <input type="checkbox" id="show_github" checked> 简历中显示 GitHub
+        </label>
+      </div>
+
+      <label>个人简介（支持 **加粗**）</label>
+      <textarea id="b_summary"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>3. 教育背景</h2>
+      <div id="eduList"></div>
+      <button class="btn-add" onclick="addEdu()">+ 添加教育背景</button>
+    </div>
+
+    <div class="card">
+      <h2>4. 工作经历</h2>
+      <div id="expList"></div>
+      <button class="btn-add" onclick="addExp()">+ 添加工作经历</button>
+    </div>
+
+    <div class="card">
+      <h2>5. 项目经历</h2>
+      <div id="projList"></div>
+      <button class="btn-add" onclick="addProj()">+ 添加项目经历</button>
+    </div>
+
+    <div class="card">
+      <h2>6. 专业技能</h2>
+      <label>每行一组，格式：分类: 技能1、技能2</label>
+      <textarea id="skillsText" placeholder="后端: Python、Django、FastAPI&#10;数据与AI: 向量数据库、大模型微调、数据治理&#10;工程化: Docker、Git、Linux"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>7. 其他信息</h2>
+      <label>每行一条</label>
+      <textarea id="otherText"></textarea>
+    </div>
+  </div>
+
+  <!-- 右侧：模板 + 预览 -->
+  <div class="preview-pane">
+    <div class="card">
+      <h2>选择简历模板</h2>
+      <div id="templateList" class="template-list">加载中...</div>
+    </div>
+
+    <div class="card">
+      <h2>PDF 实时预览</h2>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="refreshPreview(true)">🔄 刷新预览</button>
+        <button class="btn-primary" onclick="downloadPDF()">⬇️ 满意了，生成 PDF</button>
+        <button class="btn-secondary" onclick="saveProfile()">💾 保存资料</button>
+      </div>
+      <div id="status" class="status"></div>
+      <iframe id="pdfFrame" style="margin-top:10px;"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+let stateProfile = {};
+let photoDataUrl = "";
+let previewUrl = null;
+let previewTimer = null;
+let previewAbort = null;
+let selectedTemplate = "classic";
+let templatesData = [];
+
+function splitLines(s) {
+  return (s || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+}
+function splitTech(s) {
+  return (s || '').split(/[,，、;；\n]+/).map(x => x.trim()).filter(Boolean);
+}
+
+// ---------- 模板选择 ----------
+async function loadTemplates() {
+  try {
+    const res = await fetch('/api/templates');
+    const data = await res.json();
+    templatesData = data.templates || [];
+    selectedTemplate = data.default || 'classic';
+    renderTemplates();
+  } catch (e) {
+    document.getElementById('templateList').textContent = '模板加载失败';
+  }
+}
+
+function renderTemplates() {
+  const box = document.getElementById('templateList');
+  box.innerHTML = templatesData.map(t => `
+    <div class="tpl-item ${t.id === selectedTemplate ? 'active' : ''}" onclick="selectTemplate('${t.id}')">
+      <div class="tpl-name">${t.name}</div>
+      <div class="tpl-desc">${t.desc}</div>
+    </div>
+  `).join('');
+}
+
+function selectTemplate(id) {
+  selectedTemplate = id;
+  renderTemplates();
+  refreshPreview(false);
+}
+
+// ---------- 照片处理 ----------
+function setPhotoPreview(dataUrl) {
+  photoDataUrl = dataUrl || "";
+  const box = document.getElementById('photoBox');
+  const clearBtn = document.getElementById('clearPhotoBtn');
+  if (photoDataUrl) {
+    box.innerHTML = `<img src="${photoDataUrl}" alt="照片">`;
+    clearBtn.style.display = 'inline-block';
+  } else {
+    box.textContent = '暂无照片';
+    clearBtn.style.display = 'none';
+  }
+}
+
+function clearPhoto() {
+  setPhotoPreview("");
+  document.getElementById('photoFile').value = "";
+  schedulePreview();
+}
+
+document.getElementById('photoFile').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    setPhotoPreview(reader.result);
+    schedulePreview();
+  };
+  reader.readAsDataURL(file);
+});
+
+// ---------- 动态条目模板 ----------
+function eduCard(data = {}) {
+  const div = document.createElement('div');
+  div.className = 'item-card';
+  div.innerHTML = `
+    <div class="item-head">教育背景 <button class="btn-del" onclick="this.closest('.item-card').remove(); schedulePreview();">删除</button></div>
+    <div class="grid2">
+      <div><label>学校</label><input class="d_school" type="text"></div>
+      <div><label>学历 / 专业</label><input class="d_degree" type="text"></div>
+      <div><label>时间</label><input class="d_period" type="text"></div>
+      <div><label>地点</label><input class="d_location" type="text"></div>
+    </div>
+    <label>补充说明（每行一条）</label>
+    <textarea class="d_highlights"></textarea>
+  `;
+  div.querySelector('.d_school').value = data.school || '';
+  div.querySelector('.d_degree').value = data.degree || '';
+  div.querySelector('.d_period').value = data.period || '';
+  div.querySelector('.d_location').value = data.location || '';
+  div.querySelector('.d_highlights').value = (data.highlights || []).join('\n');
+  return div;
+}
+
+function expCard(data = {}) {
+  const div = document.createElement('div');
+  div.className = 'item-card';
+  div.innerHTML = `
+    <div class="item-head">工作经历 <button class="btn-del" onclick="this.closest('.item-card').remove(); schedulePreview();">删除</button></div>
+    <div class="grid2">
+      <div><label>公司</label><input class="e_company" type="text"></div>
+      <div><label>职位</label><input class="e_role" type="text"></div>
+      <div><label>时间</label><input class="e_period" type="text" placeholder="2021.06 - 至今"></div>
+      <div><label>地点</label><input class="e_location" type="text"></div>
+    </div>
+    <label>工作内容（每行一条，支持 **加粗**）</label>
+    <textarea class="e_highlights"></textarea>
+  `;
+  div.querySelector('.e_company').value = data.company || '';
+  div.querySelector('.e_role').value = data.role || '';
+  div.querySelector('.e_period').value = data.period || '';
+  div.querySelector('.e_location').value = data.location || '';
+  div.querySelector('.e_highlights').value = (data.highlights || []).join('\n');
+  return div;
+}
+
+function projCard(data = {}) {
+  const div = document.createElement('div');
+  div.className = 'item-card';
+  div.innerHTML = `
+    <div class="item-head">项目经历 <button class="btn-del" onclick="this.closest('.item-card').remove(); schedulePreview();">删除</button></div>
+    <div class="grid2">
+      <div><label>项目名称</label><input class="p_name" type="text"></div>
+      <div><label>角色</label><input class="p_role" type="text"></div>
+      <div><label>时间</label><input class="p_period" type="text"></div>
+      <div><label>技术栈（逗号/顿号分隔）</label><input class="p_tech" type="text"></div>
+    </div>
+    <label>项目描述（每行一条，支持 **加粗**）</label>
+    <textarea class="p_highlights"></textarea>
+  `;
+  div.querySelector('.p_name').value = data.name || '';
+  div.querySelector('.p_role').value = data.role || '';
+  div.querySelector('.p_period').value = data.period || '';
+  const tech = Array.isArray(data.tech) ? data.tech.join('、') : (data.tech || '');
+  div.querySelector('.p_tech').value = tech;
+  div.querySelector('.p_highlights').value = (data.highlights || []).join('\n');
+  return div;
+}
+
+function addEdu(data) { document.getElementById('eduList').appendChild(eduCard(data)); }
+function addExp(data) { document.getElementById('expList').appendChild(expCard(data)); }
+function addProj(data) { document.getElementById('projList').appendChild(projCard(data)); }
+
+// ---------- 表单 <-> 数据 ----------
+function loadProfileToForm(p) {
+  stateProfile = p || {};
+  const b = p.basic || {};
+  document.getElementById('b_name').value = b.name || '';
+  document.getElementById('b_title').value = b.title || '';
+  document.getElementById('b_phone').value = b.phone || '';
+  document.getElementById('b_email').value = b.email || '';
+  document.getElementById('b_location').value = b.location || b.address || '';
+  document.getElementById('b_github').value = b.github || '';
+  document.getElementById('b_summary').value = b.summary || '';
+  document.getElementById('show_location').checked = b.show_location !== false;
+  document.getElementById('show_github').checked = b.show_github !== false;
+  setPhotoPreview(b.photo || '');
+
+  const eduList = document.getElementById('eduList');
+  eduList.innerHTML = '';
+  (p.education || []).forEach(addEdu);
+
+  const expList = document.getElementById('expList');
+  expList.innerHTML = '';
+  (p.experiences || []).forEach(addExp);
+
+  const projList = document.getElementById('projList');
+  projList.innerHTML = '';
+  (p.projects || []).forEach(addProj);
+
+  const skillGroups = {};
+  (p.skills || []).forEach(s => {
+    if (typeof s === 'string') {
+      skillGroups['其他'] = (skillGroups['其他'] || []).concat([s]);
+    } else {
+      const cat = s.category || '其他';
+      skillGroups[cat] = (skillGroups[cat] || []).concat([s.name]);
+    }
+  });
+  document.getElementById('skillsText').value =
+    Object.entries(skillGroups).map(([cat, arr]) => `${cat}: ${arr.join('、')}`).join('\n');
+
+  document.getElementById('otherText').value = (p.other || []).join('\n');
+}
+
+function collectProfile() {
+  const skills = [];
+  splitLines(document.getElementById('skillsText').value).forEach(line => {
+    const idx = line.indexOf(':');
+    const idxCn = line.indexOf('：');
+    const sep = idx >= 0 ? idx : idxCn;
+    if (sep >= 0) {
+      const category = line.slice(0, sep).trim() || '其他';
+      splitTech(line.slice(sep + 1)).forEach(name => skills.push({ category, name }));
+    } else {
+      splitTech(line).forEach(name => skills.push({ category: '其他', name }));
+    }
+  });
+
+  const education = Array.from(document.querySelectorAll('#eduList .item-card')).map(card => ({
+    school: card.querySelector('.d_school').value.trim(),
+    degree: card.querySelector('.d_degree').value.trim(),
+    period: card.querySelector('.d_period').value.trim(),
+    location: card.querySelector('.d_location').value.trim(),
+    highlights: splitLines(card.querySelector('.d_highlights').value),
+  })).filter(x => x.school || x.degree);
+
+  const experiences = Array.from(document.querySelectorAll('#expList .item-card')).map(card => ({
+    company: card.querySelector('.e_company').value.trim(),
+    role: card.querySelector('.e_role').value.trim(),
+    period: card.querySelector('.e_period').value.trim(),
+    location: card.querySelector('.e_location').value.trim(),
+    highlights: splitLines(card.querySelector('.e_highlights').value),
+  })).filter(x => x.company || x.role || x.highlights.length);
+
+  const projects = Array.from(document.querySelectorAll('#projList .item-card')).map(card => ({
+    name: card.querySelector('.p_name').value.trim(),
+    role: card.querySelector('.p_role').value.trim(),
+    period: card.querySelector('.p_period').value.trim(),
+    tech: splitTech(card.querySelector('.p_tech').value),
+    highlights: splitLines(card.querySelector('.p_highlights').value),
+  })).filter(x => x.name || x.role || x.highlights.length);
+
+  return {
+    basic: {
+      name: document.getElementById('b_name').value.trim(),
+      title: document.getElementById('b_title').value.trim(),
+      phone: document.getElementById('b_phone').value.trim(),
+      email: document.getElementById('b_email').value.trim(),
+      location: document.getElementById('b_location').value.trim(),
+      github: document.getElementById('b_github').value.trim(),
+      summary: document.getElementById('b_summary').value.trim(),
+      show_location: document.getElementById('show_location').checked,
+      show_github: document.getElementById('show_github').checked,
+      photo: photoDataUrl,
+    },
+    skills,
+    education,
+    experiences,
+    projects,
+    other: splitLines(document.getElementById('otherText').value),
+  };
+}
+
+// ---------- JD 关键词 ----------
+let kwTimer = null;
+document.getElementById('jd').addEventListener('input', () => {
+  clearTimeout(kwTimer);
+  kwTimer = setTimeout(async () => {
+    const jd = document.getElementById('jd').value.trim();
+    const box = document.getElementById('keywords');
+    if (!jd) { box.innerHTML = ''; return; }
+    try {
+      const res = await fetch('/api/keywords', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({jd})
+      });
+      const data = await res.json();
+      box.innerHTML = data.keywords.map(k => `<span class="keyword">${k}</span>`).join('');
+    } catch (e) {}
+    schedulePreview();
+  }, 400);
+});
+
+// ---------- 实时预览 ----------
+function setStatus(msg, cls = '') {
+  const el = document.getElementById('status');
+  el.className = 'status ' + cls;
+  el.textContent = msg;
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => refreshPreview(false), 700);
+}
+
+async function refreshPreview(manual = false) {
+  const profile = collectProfile();
+  const jd = document.getElementById('jd').value;
+  if (!profile.basic.name) {
+    if (manual) setStatus('请先填写姓名后再预览', 'error');
+    return;
+  }
+  if (manual) setStatus('正在生成预览...');
+  if (previewAbort) previewAbort.abort();
+  previewAbort = new AbortController();
+
+  try {
+    const res = await fetch('/api/preview', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jd, profile, template: selectedTemplate}),
+      signal: previewAbort.signal
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({error: '预览失败'}));
+      throw new Error(err.error || '预览失败');
+    }
+    const blob = await res.blob();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(blob);
+    document.getElementById('pdfFrame').src = previewUrl;
+    setStatus('预览已更新，满意后点击「生成 PDF」下载', 'ok');
+  } catch (e) {
+    if (e.name !== 'AbortError') setStatus(e.message, 'error');
+  }
+}
+
+// ---------- 下载与保存 ----------
+async function downloadPDF() {
+  const profile = collectProfile();
+  const jd = document.getElementById('jd').value;
+  if (!profile.basic.name) { setStatus('请先填写姓名', 'error'); return; }
+  setStatus('正在生成 PDF...');
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jd, profile, template: selectedTemplate})
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({error: '生成失败'}));
+      throw new Error(err.error || '生成失败');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${profile.basic.name}-简历.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setStatus('✅ PDF 已下载', 'ok');
+  } catch (e) {
+    setStatus(e.message, 'error');
+  }
+}
+
+async function saveProfile() {
+  const profile = collectProfile();
+  try {
+    const res = await fetch('/api/profile', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(profile)
+    });
+    if (!res.ok) throw new Error('保存失败');
+    setStatus('💾 资料已保存到 profile.json', 'ok');
+  } catch (e) {
+    setStatus(e.message, 'error');
+  }
+}
+
+// 监听输入与勾选框变化，自动刷新预览
+document.querySelectorAll('input[type="text"], textarea, input[type="checkbox"]').forEach(el => {
+  if (el.id !== 'jd') {
+    el.addEventListener('input', schedulePreview);
+    el.addEventListener('change', schedulePreview);
+  }
+});
+
+// 初始化
+Promise.all([
+  loadTemplates(),
+  fetch('/api/profile').then(r => r.json()).then(p => {
+    loadProfileToForm(p);
+  }).catch(() => {})
+]).then(() => {
+  refreshPreview(false);
+});
+</script>
+</body>
+</html>
